@@ -2,9 +2,9 @@
 
 > **原作者 / Original project:** [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)
 >
-> 這是個人修改的 fork，原始程式、角色與音效皆出自原作者。目前的修改：Mac 版開關快捷鍵改為 Control-Option-M。下方的下載連結是原作者的版本，快捷鍵仍是 Control-Option-Command-C。
+> 這是個人修改的 fork，原始程式、角色與音效皆出自原作者。目前的修改：Mac 版開關快捷鍵改為 Control-Option-M；滑鼠停下 2 秒就坐下、4 秒就開始玩玩具。下方的下載連結是原作者的版本，快捷鍵仍是 Control-Option-Command-C。
 >
-> This is a personal fork. The app, characters and sounds are by the original author. Changed here: the Mac on/off shortcut is Control-Option-M. The downloads below are the original builds, which still use Control-Option-Command-C.
+> This is a personal fork. The app, characters and sounds are by the original author. Changed here, on Mac only: the on/off shortcut is Control-Option-M, and the cat sits after 2 seconds and plays after 4. The downloads below are the original builds, which still use Control-Option-Command-C.
 
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
 
