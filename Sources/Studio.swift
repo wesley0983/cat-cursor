@@ -291,7 +291,7 @@ struct CursorSettings: View {
             Divider()
             Text(L("cursor.reactsTitle")).font(.system(size: 12.5, weight: .bold))
             Text(["click", "drag", "scroll", "volume", "gentle", "hard", "opening", "alone"].map { L("reacts.\($0)") }.joined(separator: "\n")).font(.system(size: 12)).lineSpacing(4).foregroundStyle(.black.opacity(0.65))
-            Text(L("cursor.shortcut", ["keys": "Control-Option-Command-C"])).font(.system(size: 12)).foregroundStyle(.black.opacity(0.65))
+            Text(L("cursor.shortcut", ["keys": "Control-Option-M"])).font(.system(size: 12)).foregroundStyle(.black.opacity(0.65))
         }.font(.system(size: 12.5, weight: .medium)).foregroundStyle(.black).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

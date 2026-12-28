@@ -286,7 +286,7 @@ struct CatMenu: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(s.title).font(.system(size: 19, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
                     Toggle(isOn: $model.enabled) { Text(L(model.enabled ? "state.on" : "state.off")).font(.system(size: 13, weight: .semibold)) }.toggleStyle(PlayToggle(look: look, style: s, plain: true))
-                        .padding(.leading, 11).padding(.trailing, 6).frame(height: 36).background(Capsule().fill(.white)).foregroundStyle(.black).accessibilityLabel("Cat Cursor").help("⌃⌥⌘C")
+                        .padding(.leading, 11).padding(.trailing, 6).frame(height: 36).background(Capsule().fill(.white)).foregroundStyle(.black).accessibilityLabel("Cat Cursor").help("⌃⌥M")
                 }.foregroundStyle(dark ? .white : .black)
                 Spacer(minLength: 0)
                 Image(nsImage: Thumbs.image(s, 104)).frame(width: 104, height: 100).opacity(model.enabled ? 1 : 0.45).accessibilityHidden(true)

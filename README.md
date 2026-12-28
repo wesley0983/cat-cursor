@@ -1,5 +1,11 @@
 # Cat Cursor
 
+> **原作者 / Original project:** [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)
+>
+> 這是個人修改的 fork，原始程式、角色與音效皆出自原作者。目前的修改：Mac 版開關快捷鍵改為 Control-Option-M。下方的下載連結是原作者的版本，快捷鍵仍是 Control-Option-Command-C。
+>
+> This is a personal fork. The app, characters and sounds are by the original author. Changed here: the Mac on/off shortcut is Control-Option-M. The downloads below are the original builds, which still use Control-Option-Command-C.
+
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
 
 ![Characters running and talking](docs/demo.gif)
@@ -25,7 +31,7 @@ There is nothing else to install. The cat's icon sits next to the clock, and Con
 
 ## Turning it off
 
-The app asks for no permissions and never goes online. On a Mac, to turn the cat off, press Control-Option-Command-C or use its menu bar icon. Quitting brings your normal arrow back.
+The app asks for no permissions and never goes online. On a Mac, to turn the cat off, press Control-Option-M or use its menu bar icon. Quitting brings your normal arrow back.
 
 ## What it does
 
