@@ -49,7 +49,7 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 
 ## Break reminder (this fork, Mac only)
 
-Turn it on in the last tab of the settings, the clock with cat ears. After 50 minutes at the computer (or 20 to 120, your choice), the cat walks to a bottom corner, meows, stretches and asks you to move. It asks once, then waits until you have been away from the mouse and keyboard for 5 minutes, and welcomes you back. **Try it** shows it right away, and the menu bar icon can silence it for today.
+Turn it on in the last tab of the settings, the clock with cat ears. After 50 minutes at the computer (or 20 to 120, your choice), the cat walks to a bottom corner, meows, stretches and asks you to move. It asks once, then waits until you have been away from the mouse and keyboard for 5 minutes, and welcomes you back. **Show me** plays it right away, and the menu bar icon can silence it for today.
 
 ## 12 characters
 
