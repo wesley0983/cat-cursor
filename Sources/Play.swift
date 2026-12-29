@@ -20,7 +20,7 @@ extension Color { static func hex(_ h: String) -> Color { Color(nsColor: NSColor
 
 /// The small drawings: handles of the "cat parts" sliders, and the tabs. Drawn on a square of 52.
 enum Bit {
-    case coat, eyeSize, pupilSize, body, head, ears, tail, fluff, extras, edge, size, opacity, volume
+    case coat, eyeSize, pupilSize, body, head, ears, tail, fluff, extras, edge, size, opacity, volume, clock
 
     func draw(_ g: GraphicsContext, _ side: CGFloat, _ f: CGFloat, _ s: Style) {
         var c = g; c.scaleBy(x: side / 52, y: side / 52)
@@ -51,6 +51,10 @@ enum Bit {
         case .edge: let r = 13 + 4 * f; line(oval(26, 26, r, r), .black.opacity(0.22), 2.5 + 8 * f); line(oval(26, 26, r, r), .hex(s.outline), 1 + 8 * f); c.fill(oval(26, 26, 12, 12), with: .color(fur))
         case .size: paw(0.45 + 0.6 * f, fur)
         case .opacity: c.opacity = 0.15 + 0.85 * f; paw(0.95, fur)
+        case .clock:
+            let e = poly([(9, 25), (11, 5), (23, 13), (29, 13), (41, 5), (43, 25)]), o = oval(26, 30, 18, 17)
+            line(e, .black.opacity(0.2), 5); line(o, .black.opacity(0.2), 2.4); line(e, fur, 3); c.fill(e, with: .color(fur)); c.fill(o, with: .color(fur)); c.fill(oval(26, 30, 13, 12.5), with: .color(.white))
+            let g = Double(f) * 2 * .pi; line(Path { $0.move(to: CGPoint(x: 26, y: 22)); $0.addLine(to: CGPoint(x: 26, y: 30)); $0.addLine(to: CGPoint(x: 26 + 7 * sin(g), y: 30 - 7 * cos(g))) }, dark, 2.8)
         case .volume:
             c.fill(oval(14, 26, 4 + 3 * f, 4 + 3 * f), with: .color(dark))
             for i in 0..<3 { let x = 23 + CGFloat(i) * 7, h = 7 + CGFloat(i) * 4; line(Path { $0.move(to: CGPoint(x: x, y: 26 - h)); $0.addQuadCurve(to: CGPoint(x: x, y: 26 + h), control: CGPoint(x: x + 7, y: 26)) }, dark.opacity(f > CGFloat(i) * 0.33 ? 1 : 0.15), 4) }
@@ -310,6 +314,7 @@ struct CatMenu: View {
                     }.buttonStyle(.plain).disabled(!model.enabled).opacity(model.enabled ? 1 : 0.45)
                     PlaySlider(label: L("cursor.size"), part: .size, look: look, style: s, range: 36...150, value: $model.size)
                     Toggle(isOn: Binding(get: { model.sounds }, set: { model.sounds = $0; model.sound(.meow) })) { Text(L("menu.sounds")).font(.system(size: 12.5, weight: .semibold)) }.toggleStyle(PlayToggle(look: look, style: s))
+                    if model.breaks { Toggle(isOn: $model.quietToday) { Text(L("break.quiet")).font(.system(size: 12.5, weight: .semibold)) }.toggleStyle(PlayToggle(look: look, style: s)) }
                     HStack(spacing: 8) {
                         foot(L("menu.customize"), "paintbrush.fill", customize).keyboardShortcut(",", modifiers: .command)
                         foot(L("menu.quit"), "power", quit).keyboardShortcut("q", modifiers: .command)

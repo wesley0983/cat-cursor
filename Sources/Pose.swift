@@ -94,6 +94,9 @@ final class Animator {
     private(set) var wind: Float = 0 // lifts a cape: 0 hangs, 1 flies straight back
     private var blinkAt: Float = 2, twitchAt: Float = 3
     var toys = Plaything.yarn        // what it may play with
+    private(set) var note: (text: String, from: Float, to: Float)?      // a bubble with a message, on top of any move
+    func say(_ s: String, after: Float, for long: Float) { note = (s, time + after, time + after + long) }
+    func hush() { note = nil }
     private(set) var toy = Plaything.yarn, toyTime: Float = 0, toyShow: Float = 0      // the toy in use; it pops in, and shrinks away when play stops
 
     var finished: Bool { act.duration.map { t >= $0 } ?? false }

@@ -8,6 +8,7 @@ struct MouseSample {
     var scroll: CGFloat = 0
     var volume: Float? = nil                              // set when the volume just changed
     var busy = false, small = false, typed = false
+    var order: Act? = nil                                 // a move asked for by the app itself
 }
 
 /// Decides what the cat does and where it stands. Position is the cat's feet, in screen points.
@@ -107,6 +108,7 @@ final class Follower {
             if s == .fall { anim.heading = cos(anim.heading) <= 0 ? -2.75 : -0.4; wanted = anim.heading }
             anim.play(s, restart: true); cue = s
         }
+        else if let o = m.order { anim.play(o, restart: true); cue = o }
         else if m.leftClicks > 0 { anim.play(.leftPaw, restart: true); cue = .leftPaw }
         else if m.rightClicks > 0 { anim.play(.rightPaw, restart: true); cue = .rightPaw }
         else if m.otherClicks > 0 { anim.play(.bothPaws, restart: true); cue = .bothPaws }
@@ -137,5 +139,7 @@ final class Follower {
         if m.scroll != 0 { anim.rollSpeed = max(4, min(16, Float(abs(m.scroll)) * 1.1 + 4)) * (m.scroll > 0 ? -1 : 1) }
         anim.step(Float(dt))
     }
-    func jump(to p: CGPoint) { pos = p; last = p }
+    /// Moves there without it counting as the mouse moving.
+    func wait(at p: CGPoint) { jump(to: p); idle = 1 }
+    func jump(to p: CGPoint) { pos = p; last = p; trail = nil }
 }

@@ -60,6 +60,7 @@ final class Overlay: NSObject {
     private var scroll: CGFloat = 0, monitors: [Any] = [], volume: Float?, volumeEvent: Float?, busyUntil: CFTimeInterval = 0, menuOpen = false, observers: [NSObjectProtocol] = []
     private var arrowSig = "", glyphSig = ""
     let yarn = Yarn(), power = PowerLayer()
+    private var breaks = BreakTimer(), visit: Visit?, greet = false, greeting = 0.0, typedLast = false, realP = CGPoint.zero
     /// Self-test only: replaces the real mouse.
     var script: ((Double) -> MouseSample?)?
     private var scriptT = 0.0
@@ -78,7 +79,7 @@ final class Overlay: NSObject {
 
     func start() {
         guard !running else { return }
-        running = true; before = 0
+        running = true; before = 0; breaks.reset(); visit = nil; greeting = 0; greet = false; typedLast = false; realP = NSEvent.mouseLocation
         counts = readCounts(); keys = CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)
         volume = SystemVolume.read(); arrowSig = Self.signature(NSCursor.arrow)
         follower.jump(to: CGPoint(x: NSEvent.mouseLocation.x + 60, y: NSEvent.mouseLocation.y + 30))
@@ -93,10 +94,44 @@ final class Overlay: NSObject {
     }
     func stop() {
         guard running else { return }
-        running = false; link?.invalidate(); link = nil
+        running = false; visit = nil; follower.anim.hush(); link?.invalidate(); link = nil
         monitors.forEach(NSEvent.removeMonitor); monitors = []
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); observers = []
         win.orderOut(nil); dotWin.orderOut(nil); power.hide(); yarn.remove(); SystemPointer.show()
+    }
+    /// Walks to a corner, stretches and says it is time to move. The arrow comes back meanwhile, so you can go on working.
+    func remind() {
+        guard running, visit == nil else { return }
+        let k = CGFloat(model.size) / 100, p = NSEvent.mouseLocation, s = (NSScreen.screens.first { $0.frame.contains(p) } ?? NSScreen.main)?.visibleFrame ?? .zero
+        let c = Visit.corner(s, pointer: p, k: k)
+        if typingHidden { follower.jump(to: c.edge); typingHidden = false }       // it was away: come in from the side
+        greeting = 0; visit = Visit(from: follower.pos, spot: c.spot, exit: c.edge, k: k)
+    }
+    /// Purrs, because you took your break.
+    func welcome() {
+        guard running, visit == nil else { return }
+        greet = true; greeting = 5; typingHidden = false; follower.anim.say(L("break.back"), after: 2.1, for: 2.7)
+    }
+    /// The visit takes the place of the mouse for a while. Also tells the time for breaks.
+    private func breakTime(_ dt: Double, _ real: MouseSample) -> MouseSample {
+        let moved = hypot(real.p.x - realP.x, real.p.y - realP.y) > 0.5 || real.leftClicks + real.rightClicks + real.otherClicks > 0 || real.scroll != 0; realP = real.p
+        if moved { typedLast = false } else if real.typed { typedLast = true }
+        if model.breaks {
+            let held = real.left || real.right || real.other || real.small      // never in the middle of a drag or a menu
+            switch breaks.step(Date().timeIntervalSinceReferenceDate, active: moved || real.typed, every: model.breakEvery * 60, quiet: model.quietToday || held || visit != nil) {
+            case .remind: remind()
+            case .welcome: welcome()
+            case nil: break
+            }
+        } else { breaks.reset() }
+        greeting = max(0, greeting - dt)
+        if let v = visit {
+            if let m = v.step(dt, hide: typedLast && model.hideTyping) { if m.order == .meow { follower.anim.say(L("break.move"), after: 1.2, for: 5.9) }; return m }
+            visit = nil; follower.anim.hush()
+            if v.left { follower.wait(at: real.p); typingHidden = true; fade = 0 }
+        }
+        var m = real; if greet { m.order = .purr; greet = false }
+        return m
     }
     private func makeLink() {
         link?.invalidate()
@@ -149,18 +184,19 @@ final class Overlay: NSObject {
         if slow > 0.2 { slow = 0; if script == nil { slowPoll() } }
         var m: MouseSample
         if let s = script { scriptT += dt; guard let x = s(scriptT) else { NSApp.terminate(nil); return }; m = x } else { m = sample() }
+        let real = m.p, held = m.left; if script == nil { m = breakTime(dt, m) }
 
-        if model.hidePointer, script == nil { if tick % 6 == 0 { SystemPointer.hide() } } else { SystemPointer.show() }
+        if model.hidePointer, script == nil, visit == nil { if tick % 6 == 0 { SystemPointer.hide() } } else { SystemPointer.show() }
         let k = CGFloat(model.size) / 100
-        follower.size = k; follower.allowSleep = model.naps; follower.toy = model.toy
+        follower.size = k; follower.allowSleep = model.naps && visit == nil; follower.toy = visit == nil ? model.toy : .none
         let wasP = follower.pos
         follower.step(dt, m)
         if script == nil, let c = follower.cue { model.sound(c) }
 
         // Step aside while typing, like the normal pointer does.
         let kc = CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)
-        if kc != keys { keys = kc; if model.hideTyping, script == nil, follower.idle > 0.3 { typingHidden = true } }
-        if follower.idle < 0.05 || follower.calm > 30 && follower.anim.act == .play { typingHidden = false }      // the typing is long over: come back and play
+        if kc != keys { keys = kc; if model.hideTyping, script == nil, visit == nil, greeting == 0, follower.idle > 0.3 { typingHidden = true } }
+        if follower.idle < 0.05 && visit == nil || follower.calm > 30 && follower.anim.act == .play { typingHidden = false }      // the typing is long over: come back and play
         fade += ((typingHidden ? 0 : 1) - fade) * CGFloat(1 - exp(-10 * dt))
         win.alphaValue = fade * CGFloat(model.opacity)
 
@@ -175,18 +211,19 @@ final class Overlay: NSObject {
         cat.render(follower.anim, model.current)
         power.step(dt, model.current, follower, k: q, alpha: win.alphaValue)
 
-        let showDot = model.showDot && model.hidePointer && !typingHidden
+        let showDot = model.showDot && model.hidePointer && !typingHidden && visit == nil
         dotWin.alphaValue = showDot ? 1 : 0
-        dotWin.setFrameOrigin(CGPoint(x: m.p.x - 48, y: m.p.y - 48))
-        yarn.step(dt, pointer: m.p, held: m.left, catDrag: false)
+        dotWin.setFrameOrigin(CGPoint(x: real.x - 48, y: real.y - 48))
+        yarn.step(dt, pointer: real, held: held, catDrag: false)
 
         // Napping costs next to nothing: drop the frame rate when little is happening.
-        let quiet = follower.idle > 1.5 && hypot(follower.pos.x - wasP.x, follower.pos.y - wasP.y) < 0.05 && !yarn.moving && !power.showing && follower.anim.act != .play
+        let quiet = visit == nil && greeting == 0 && follower.idle > 1.5 && hypot(follower.pos.x - wasP.x, follower.pos.y - wasP.y) < 0.05 && !yarn.moving && !power.showing && follower.anim.act != .play
         let want: Float = follower.anim.act == .sleep && follower.idle > 45 ? 15 : (quiet ? 30 : 60)
         if l.preferredFrameRateRange.preferred != want { l.preferredFrameRateRange = CAFrameRateRange(minimum: min(15, want), maximum: want == 60 ? 120 : want, preferred: want) }
     }
 
     var windowNumber: Int { win.windowNumber }
+    var frame: CGRect { win.frame }
 }
 
 /// A ball of yarn that lives on the screen. Drag it, throw it, or let the cat bump into it.

@@ -3,11 +3,30 @@ import AppKit
 /// Hand-drawn extras around the character: speech bubble, Zzz, hearts, stars, tap marks.
 enum Effects {
     static func active(_ a: Animator) -> Bool {
-        if a.toyShow > 0.02 { return true }
+        if a.toyShow > 0.02 || noting(a) { return true }
         switch a.act {
         case .leftPaw, .rightPaw, .bothPaws, .sleep, .meow, .purr, .fall: return true
         default: return false
         }
+    }
+
+    private static func noting(_ a: Animator) -> Bool { a.note.map { a.time > $0.from && a.time < $0.to } ?? false }
+
+    /// A thought bubble above the head, `long` seconds from pop to fade.
+    private static func bubble(_ c: CGContext, _ says: String, _ t: CGFloat, _ long: CGFloat, _ big: CGFloat, _ a: Animator, _ head: CGPoint, _ top: CGFloat) {
+        let pop = min(1, t / 0.13), out = max(0, (t - long + 0.22) / 0.22), k = (pop < 1 ? pop * 1.12 : 1) * (1 - out * 0.35)
+        let font = bubbleFont(23, says), w = max(60, (says as NSString).size(withAttributes: [.font: font]).width + (long > 2 ? 52 : 28))
+        let size = min(big, (CGFloat(canvasW) - 12) / w) * k, alpha = 1 - out
+        guard size > 0.05 else { return }
+        c.saveGState(); c.setAlpha(alpha)
+        let left: CGFloat = cos(CGFloat(a.heading)) > 0.2 ? 1 : -1, half = w / 2 * size
+        let cx = min(max(head.x + left * 26, half + 4), CGFloat(canvasW) - half - 4), cy = min(top + 24, CGFloat(canvasH) - 21)
+        c.translateBy(x: cx, y: cy); c.scaleBy(x: size, y: size)
+        for (x, y, r) in [(-left * 14, -24.0, 4.2), (-left * 18, -32.0, 2.6)] as [(CGFloat, CGFloat, CGFloat)] { oval(c, CGRect(x: x - r, y: y - r * 0.85, width: 2 * r, height: 1.7 * r), 2) }
+        c.rotate(by: (long > 2 ? sin(t * 3) * 0.012 : sin(t * 18) * 0.02) + 0.02)
+        oval(c, CGRect(x: -w / 2, y: -17, width: w, height: 34), 3)
+        text(c, says, at: .zero, size: 23, color: NSColor(white: 0.04, alpha: 1), halo: nil, tilt: 0.03)
+        c.restoreGState()
     }
 
     static func draw(_ c: CGContext, _ a: Animator, _ f: RigFrame, _ s: Style, bones: Bool = false) {
@@ -33,21 +52,7 @@ enum Effects {
                 text(c, "Z", at: CGPoint(x: head.x + 12 + 17 * k + sin(k * 7) * 2, y: top + 2 + 36 * k), size: 9 + 9 * k, color: NSColor(white: 0.15, alpha: min(1, k * 6) * (1 - k)), halo: white, tilt: 0.15)
             }
         case .meow:
-            let pop = min(1, t / 0.13), out = max(0, (t - 0.88) / 0.22), k = (pop < 1 ? pop * 1.12 : 1) * (1 - out * 0.35)
-            let size = (0.62 + 0.5 * CGFloat(a.loudness)) * k, alpha = 1 - out
-            guard size > 0.05 else { break }
-            c.saveGState(); c.setAlpha(alpha)
-            let left: CGFloat = cos(CGFloat(a.heading)) > 0.2 ? 1 : -1
-            let font = bubbleFont(23, s.says), w = max(60, (s.says as NSString).size(withAttributes: [.font: font]).width + 28)
-            let half = w / 2 * size
-            let cx = min(max(head.x + left * 26, half + 4), CGFloat(canvasW) - half - 4), cy = min(top + 24, CGFloat(canvasH) - 21)
-            c.translateBy(x: cx, y: cy); c.scaleBy(x: size, y: size)
-            for (x, y, r) in [(-left * 14, -24.0, 4.2), (-left * 18, -32.0, 2.6)] as [(CGFloat, CGFloat, CGFloat)] { oval(c, CGRect(x: x - r, y: y - r * 0.85, width: 2 * r, height: 1.7 * r), 2) }
-            let wob = sin(t * 18) * 0.02
-            c.rotate(by: wob + 0.02)
-            oval(c, CGRect(x: -w / 2, y: -17, width: w, height: 34), 3)
-            text(c, s.says, at: .zero, size: 23, color: NSColor(white: 0.04, alpha: 1), halo: nil, tilt: 0.03)
-            c.restoreGState()
+            bubble(c, s.says, t, 1.1, 0.62 + 0.5 * CGFloat(a.loudness), a, head, top)
         case .purr:
             for i in 0..<4 {
                 let k = t / 1.5 - CGFloat(i) * 0.16
@@ -69,6 +74,7 @@ enum Effects {
             }
         default: break
         }
+        if let n = a.note, noting(a), a.act != .meow { bubble(c, n.text, CGFloat(a.time - n.from), CGFloat(n.to - n.from), 0.95, a, head, top) }
         if bones {
             let cols = ["E8536B", "4FB3E0", "E8536B", "4FB3E0", "9A6BE8", "E5B437", "62D08C", "62D08C"]
             for (i, b) in f.bones.enumerated() {

@@ -60,6 +60,21 @@ enum SelfTest {
         func left(_ toy: Plaything) -> Follower { let f = fresh(); f.toy = toy; return f }
         f = left(.yarn); check("does not play too soon", !run(2, f) { _, _ in at(500, 500) }.contains(.play)); s = run(40, f) { _, _ in at(500, 500) }
         check("plays when left alone, with breaks", s.contains(.play) && s.contains(.sit) && !s.contains(.sleep)); _ = run(40, f) { _, _ in at(500, 500) }; check("sleeps after playing", f.anim.act == .sleep)
+        // Breaks
+        func work(_ b: inout BreakTimer, _ from: Double, _ to: Double, quiet: Bool = false) -> [(Double, BreakTimer.Event)] { var l: [(Double, BreakTimer.Event)] = []; var i = from; while i < to { if let e = b.step(i, active: true, every: 3000, quiet: quiet) { l.append((i, e)) }; i += 10 }; return l }
+        var b = BreakTimer(); var e = work(&b, 0, 20000); check("reminds once, after 50 minutes", e.count == 1 && e[0].1 == .remind && e[0].0 == 3000, "\(e)")
+        e = work(&b, 20400, 23390); check("welcomes you back after a break, and starts over", e.count == 1 && e[0].1 == .welcome); e = work(&b, 23390, 24000); check("reminds again after the next 50 minutes", e.count == 1 && e[0].1 == .remind && e[0].0 == 23400, "\(e)")
+        b = BreakTimer(); e = work(&b, 0, 2000) + work(&b, 2280, 4000); check("a short pause is not a break", e.count == 1 && e[0].1 == .remind && e[0].0 < 3011, "\(e)")
+        b = BreakTimer(); e = work(&b, 0, 2000) + work(&b, 2310, 5300); check("a real break starts over, silently", e.isEmpty, "\(e)")
+        b = BreakTimer(); e = work(&b, 0, 9000, quiet: true); check("says nothing on a quiet day", e.isEmpty)
+        b = BreakTimer(); _ = work(&b, 0, 2990); check("does not remind an empty chair", b.step(3100, active: false, every: 3000, quiet: false) == nil)
+        for typing in [false, true] {
+            f = fresh(); f.toy = .none; f.allowSleep = false; let screen = CGRect(x: 0, y: 0, width: 1470, height: 900), c = Visit.corner(screen, pointer: CGPoint(x: 500, y: 500), k: 0.72), v = Visit(from: f.pos, spot: c.spot, exit: c.edge, k: 0.72)
+            var acts = Set<Act>(), calls: [Act] = [], wrong = 0, far: CGFloat = 0, secs = 0.0, t = 0.0
+            while let m = v.step(1 / 60, hide: typing) { f.step(1 / 60, m); t += 1 / 60; acts.insert(f.anim.act); if let c = f.cue { calls.append(c) }; if [.fall, .purr, .play, .sleep].contains(f.anim.act) { wrong += 1 }; if f.anim.act == .meow || f.anim.act == .stretch { secs += 1 / 60; far = max(far, hypot(f.pos.x - c.spot.x, f.pos.y - c.spot.y)) } }
+            check("the visit stretches, talks once and ends\(typing ? " off the screen" : "")", acts.isSuperset(of: [.meow, .stretch, .sit]) && calls.filter { $0 == .meow }.count == 1 && wrong == 0 && far < 40 && secs > 3 && v.left == typing && (f.pos.x > 1470) == typing && t < 16, "far \(far) t \(t) x \(f.pos.x) \(calls)")
+        }
+        check("moves over for the pointer", Visit.corner(CGRect(x: 0, y: 0, width: 1470, height: 900), pointer: CGPoint(x: 1400, y: 60), k: 0.72).spot.x < 200)
         f = left(.fish); check("plays nothing while you type", !run(60, f) { _, i in var m = at(500, 500); m.typed = i % 60 == 0; return m }.contains(.play))
         for toy in Plaything.real {
             f = left(toy); _ = run(10, f) { _, _ in at(500, 500) }; check("plays with \(toy.rawValue)", f.anim.act == .play && f.anim.toy == toy && f.anim.toyShow > 0.95)
@@ -158,6 +173,13 @@ enum SelfTest {
         Timer.scheduledTimer(withTimeInterval: 0.31, repeats: true) { _ in n += 1; snap(o.windowNumber, "\(dir)/f\(n).png"); if o.power.showing { snap(o.power.windowNumber, "\(dir)/p\(n).png") } }
     }
 
+    /// Plays the reminder on screen and saves pictures of the overlay window only.
+    static func breakTest(_ o: Overlay, _ dir: String) {
+        o.start(); var n = 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { o.remind() }; DispatchQueue.main.asyncAfter(deadline: .now() + 15) { o.welcome() }
+        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in n += 1; let w = o.frame; print(n, Int(w.midX), Int(w.minY), o.follower.anim.act, "arrow", SystemPointer.visible); snap(o.windowNumber, "\(dir)/b\(n).png"); if n == 42 { NSApp.terminate(nil) } }
+    }
+
     /// Films the real window for the promo while styles are picked in it: 30 pictures a second, 8 seconds.
     static func film(_ a: App, _ dir: String) {
         a.model.selected = "midnight"; a.model.sounds = false
@@ -184,8 +206,8 @@ enum SelfTest {
             w.contentView = nil
         }
         for l in Lang.all where !quick || l.id == "en" {
-            for k in Look.allCases { for tab in 0..<6 where l.id == "en" || (k == .yarn) == (tab % 2 == 0) || tab == 5 {
-                m.look = k; m.selected = ["bear", "fox", "marmalade", "voltpaw", "midnight", "smoke"][tab]; m.language = l.id == "en" ? "fr" : "en"
+            for k in Look.allCases { for tab in 0..<7 where l.id == "en" || (k == .yarn) == (tab % 2 == 0) || tab >= 5 {
+                m.look = k; m.selected = ["bear", "fox", "marmalade", "voltpaw", "midnight", "smoke", "siamese"][tab]; m.language = l.id == "en" ? "fr" : "en"
                 shot(Studio(model: m, tab: tab), "\(l.id)-\(k.rawValue)-\(tab)", CGSize(width: 940, height: 730)) { m.language = l.id }       // switched while open
             } }
             m.selected = "frog"; shot(Studio(model: m, tab: 2), "\(l.id)-emoji", CGSize(width: 940, height: 730))
