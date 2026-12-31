@@ -72,7 +72,7 @@ enum Still {
                 }
                 let view = CGRect(x: 0, y: 0, width: 520, height: 260), o = CGPoint(x: CGFloat(col) * 520, y: y0)
                 if let g = SparkRenderer.shared.image(p.sparks(s, k: k), view, scale: 1) { c.draw(g, in: view.offsetBy(dx: o.x, dy: o.y)) }
-                let a = f.anim, r = buildRig(a.pose, style: s, heading: a.heading, eyes: a.eyes, spinner: -1, time: a.time, wind: a.wind), box = CGRect(x: 0, y: 0, width: 240, height: 220)
+                let a = f.anim, r = buildRig(a.pose, style: s, heading: a.heading, eyes: a.eyes, spinner: -1, time: a.time, wind: a.wind, tail: a.tail.dirs), box = CGRect(x: 0, y: 0, width: 240, height: 220)
                 if let g = Renderer.shared.image(r, crop: box, scale: k) { c.draw(g, in: CGRect(x: o.x + f.pos.x - 120 * k, y: o.y + f.pos.y - 58 * k, width: 240 * k, height: 220 * k)) }
             }
         }
@@ -88,7 +88,7 @@ enum Still {
             let a = Animator(), s = Style.builtins[[1, 0, 8, 4][(n + side) % 4]]; a.heading = side == 0 ? -2.35 : -0.8; a.toys = toy; a.play(.sit); a.snap(); a.play(.play)
             for k in 0..<cols {
                 for _ in 0..<21 { a.step(1 / 60) }
-                let f = buildRig(a.pose, style: s, heading: a.heading, eyes: a.eyes, spinner: -1, time: a.time), row = (n * 2 + side) * 2 + k / 9
+                let f = buildRig(a.pose, style: s, heading: a.heading, eyes: a.eyes, spinner: -1, time: a.time, tail: a.tail.dirs), row = (n * 2 + side) * 2 + k / 9
                 let o = CGRect(x: (k % 9) * cw, y: H - (row + 1) * chh, width: cw, height: chh), box = CGRect(x: 0, y: 0, width: 240, height: 220)
                 c.saveGState(); c.translateBy(x: o.minX, y: o.minY); c.scaleBy(x: CGFloat(cw) / 240, y: CGFloat(cw) / 240)
                 if let g = Renderer.shared.image(f, crop: box, scale: 1) { c.draw(g, in: box) }; Effects.draw(c, a, f, s); c.restoreGState()

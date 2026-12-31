@@ -83,6 +83,27 @@ enum SelfTest {
             check("\(toy.rawValue) moves smoothly", jump < 5 && body < 95, "\(jump) \(body)")
             _ = run(0.1, f) { _, _ in at(560, 500) }; check("drops the \(toy.rawValue) when the mouse moves", f.anim.act != .play); _ = run(0.4, f) { _, _ in at(560, 500) }; check("and it is gone", f.anim.toyShow < 0.02)
         }
+        let lively: Set<Act> = [.idle, .walk, .run, .sit, .loading, .sleep, .purr, .play]
+        for act in lively {
+            let a = Animator(); a.toys = .yarn; for _ in 0..<60 { a.step(1 / 60) }; a.play(act); for _ in 0..<40 { a.step(1 / 60) }
+            var off: Float = 0; a.livelyTail = false
+            for i in 0..<300 { a.step(1 / 60); if i > 30 { off = max(off, zip(a.tail.dirs, tailCurve(a.pose, a.time)).map { simd_length($0 - $1) }.max() ?? 9) } }
+            check("switched off, the first tail is back: \(act.rawValue)", off < 0.02, "\(off)")
+        }
+        for act in Act.allCases {
+            let a = Animator(); a.toys = .yarn; for _ in 0..<60 { a.step(1 / 60) }; a.play(act)
+            var off: Float = 0, low = V3(repeating: 9), high = V3(repeating: -9), whole = true, jump: Float = 0, was = a.tail.dirs
+            for i in 0..<900 {
+                if a.finished, act == .purr { a.play(act, restart: true) }
+                a.step(1 / 60); let d = a.tail.dirs
+                whole = whole && d.count == Tail.bones && d.allSatisfy { abs(simd_length($0) - 1) < 0.01 }
+                jump = max(jump, zip(d, was).map { simd_length($0 - $1) }.max() ?? 9); was = d
+                if i > 30 { off = max(off, zip(d, tailCurve(a.pose, a.time)).map { simd_length($0 - $1) }.max() ?? 9); low = simd_min(low, d[9]); high = simd_max(high, d[9]) }
+            }
+            check("tail holds together: \(act.rawValue)", whole && jump < 0.6, "jump \(jump)")
+            if lively.contains(act) { check("the middle of the tail moves: \(act.rawValue)", simd_length(high - low) > (act == .sleep ? 0.02 : 0.15), "\(simd_length(high - low))") }
+            else { check("tail as before: \(act.rawValue)", off < 0.02, "\(off)") }
+        }
         f = left(.none); check("no toy, no play", !run(39, f) { _, _ in at(500, 500) }.contains(.play)); f = left(.any); _ = run(10, f) { _, _ in at(500, 500) }; check("surprise picks a real toy", Plaything.real.contains(f.anim.toy) && f.anim.act == .play)
         func cues(_ secs: Double, _ g: (Double, Int) -> MouseSample) -> [Act] { let f = fresh(); var l: [Act] = []; for i in 0..<Int(secs * 60) { f.step(1 / 60, g(Double(i) / 60, i)); if let c = f.cue { l.append(c) } }; return l }
         check("one sound per click", cues(1) { _, i in var m = at(500, 500); m.leftClicks = i == 2 ? 1 : 0; return m } == [.leftPaw])

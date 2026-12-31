@@ -81,6 +81,8 @@ final class Animator {
     private(set) var t: Float = 0
     private(set) var time: Float = 0
     private(set) var pose = Pose()
+    private(set) var tail = Tail()   // moves by itself on top of the pose
+    var livelyTail = true            // off: the tail only follows the pose, as it first did
     private var motion = Pose.still  // how fast every joint is moving
     var turnRate: Float = 0          // set by the follower: turning speed, and speeding up (+) or braking (-)
     var push: Float = 0
@@ -117,7 +119,7 @@ final class Animator {
         if a == .play { toy = toys.pick }
         if a == .roll { rollAngle = 0 }
     }
-    func snap() { pose = target(); motion = Pose.still }
+    func snap() { pose = target(); motion = Pose.still; tail.reset() }
     func seek(_ x: Float) { t = x; toyTime = x; toyShow = act == .play ? 1 : 0; time = x; phase = x * gait; rollAngle = x * rollSpeed; wind = act == .run ? 1 : act == .walk ? 0.45 : 0; snap() }
 
     func step(_ dt: Float) {
@@ -150,6 +152,7 @@ final class Animator {
         pose.squash = max(-0.22, min(0.2, pose.squash)); pose.eyeOpen = clamp01(pose.eyeOpen); pose.mouth = max(0, pose.mouth); pose.tuck = clamp01(pose.tuck)
         pose.earBack = max(-0.15, min(1, pose.earBack))
         if act != .roll { pose.tailUp = max(-0.35, pose.tailUp); pose.tailCurl = max(-0.12, pose.tailCurl) }
+        tail.step(dt, lively: livelyTail, act: act, t: t, time: time, pose: pose, heading: heading + spin, side: viewSide, push: push)
     }
 
     var eyes: EyeMode {

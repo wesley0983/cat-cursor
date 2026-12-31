@@ -5,6 +5,7 @@ enum Animal: String, Codable, CaseIterable, Identifiable {
     case cat, fox, bunny, bear, dog, picture
     var id: String { rawValue }
     var label: String { L("animal.\(rawValue)") }
+    var longTail: Bool { ![.bunny, .bear, .picture].contains(self) }
     var word: String {
         switch self {
         case .cat: return "MEOW!"

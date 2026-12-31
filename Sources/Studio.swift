@@ -43,7 +43,7 @@ struct StageView: NSViewRepresentable {
             let dt = last == 0 ? 1 / 60.0 : min(0.05, l.timestamp - last); last = l.timestamp
             stage.anim.gait = stage.gait
             if stage.anim.finished { stage.anim.play(stage.act, restart: true) }
-            stage.anim.step(Float(dt)); cat.render(stage.anim, model.current, bones: stage.bones)
+            stage.anim.livelyTail = model.livelyTail; stage.anim.step(Float(dt)); cat.render(stage.anim, model.current, bones: stage.bones)
             // The preview runs on the spot, so its trail is carried backwards instead.
             let s = model.current, a = stage.anim, k = bounds.width / CGFloat(canvasW), h = CGFloat(a.heading), v: CGFloat = a.act == .run ? 420 : 0, feet = CGPoint(x: 120 * k, y: 58 * k)
             powers.step(dt, s.animal == .picture ? .none : s.power, style: s, feet: feet, k: k, act: a.act, cue: stage.cue, paw: CGPoint(x: feet.x + cos(h) * 33 * k, y: feet.y + sin(h) * 14 * k), drift: CGVector(dx: -cos(h) * v * k, dy: -sin(h) * v * 0.42 * k)); stage.cue = nil
@@ -114,6 +114,9 @@ struct Studio: View {
                         }.frame(maxWidth: .infinity).frame(height: 326).clipped()
                         HStack(spacing: 6) {
                             Text(L("stage.turn")).font(.system(size: 11)).foregroundStyle(model.look.soft)
+                            if model.current.animal.longTail {
+                                Button(L("tail.lively")) { model.livelyTail.toggle() }.buttonStyle(Pill(look: model.look, on: model.livelyTail)).accessibilityAddTraits(model.livelyTail ? .isSelected : [])
+                            }
                             Button(L("stage.bones")) { stage.bones.toggle() }.buttonStyle(Pill(look: model.look, on: stage.bones)).disabled(model.current.animal == .picture)
                         }
                     }

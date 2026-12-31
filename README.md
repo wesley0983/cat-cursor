@@ -2,9 +2,9 @@
 
 > **原作者 / Original project:** [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)
 >
-> 這是個人修改的 fork，原始程式、角色與音效皆出自原作者。目前的修改：Mac 版開關快捷鍵改為 Control-Option-M；滑鼠停下 2 秒就坐下、4 秒就開始玩玩具；新增「起來走走」提醒（預設關閉）。下方的下載連結是原作者的版本，快捷鍵仍是 Control-Option-Command-C。
+> 這是個人修改的 fork，原始程式、角色與音效皆出自原作者。目前的修改：Mac 版開關快捷鍵改為 Control-Option-M；滑鼠停下 2 秒就坐下、4 秒就開始玩玩具；新增「起來走走」提醒（預設關閉）；尾巴擺動更生動（可切換回原本的尾巴）。下方的下載連結是原作者的版本，快捷鍵仍是 Control-Option-Command-C。
 >
-> This is a personal fork. The app, characters and sounds are by the original author. Changed here, on Mac only: the on/off shortcut is Control-Option-M, and the cat sits after 2 seconds and plays after 4, and there is an optional break reminder (off by default). The downloads below are the original builds, which still use Control-Option-Command-C.
+> This is a personal fork. The app, characters and sounds are by the original author. Changed here, on Mac only: the on/off shortcut is Control-Option-M, the cat sits after 2 seconds and plays after 4, there is an optional break reminder (off by default), and the tail is livelier (you can switch back to the original). The downloads below are the original builds, which still use Control-Option-Command-C.
 
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
 
@@ -51,6 +51,10 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 
 Turn it on in the last tab of the settings, the clock with cat ears. After 50 minutes at the computer (or 20 to 120, your choice), the cat walks to a bottom corner, meows, stretches and asks you to move. It asks once, then waits until you have been away from the mouse and keyboard for 5 minutes, and welcomes you back. **Show me** plays it right away, and the menu bar icon can silence it for today.
 
+## Lively tail (this fork, Mac only)
+
+The whole tail moves now, not just the tip: a soft S while walking, a happy quiver while purring, quick lashes while playing, slow sweeps while sitting and a twitch in its sleep. **Lively tail**, in the menu bar icon's menu and under the preview in the settings, switches between this and the original tail.
+
 ## 12 characters
 
 ![The built-in characters](docs/characters.png)
@@ -86,6 +90,7 @@ The settings come in two designs, red yarn and golden cat parts. Switch between 
 | File | What's in it |
 |---|---|
 | `Pose.swift` | The moves |
+| `Tail.swift` | The lively tail |
 | `Rig.swift` | The bones |
 | `Renderer.swift` | The GPU drawing |
 | `Follower.swift` | Reactions to the mouse |
